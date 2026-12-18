@@ -8,6 +8,7 @@
   --color-text: #1f2a37;
   --color-muted: #5b6b7c;
   --color-border: #d6e0ea;
+  --color-error: #b42318;
 
   --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --fs-small: 0.875rem;
@@ -41,6 +42,23 @@ body {
   line-height: 1.5;
   color: var(--color-text);
   background: var(--color-bg);
+  transition: background-color 0.4s ease;
+}
+
+/* Background follows the current weather (set by script.js) */
+body[data-theme="sunny"] {
+  --color-bg: #fdf3dc;
+  --color-accent: #fbe8bd;
+}
+
+body[data-theme="cloudy"] {
+  --color-bg: #e4e8ed;
+  --color-accent: #eef1f4;
+}
+
+body[data-theme="rainy"] {
+  --color-bg: #d5e1ee;
+  --color-accent: #e3ebf4;
 }
 
 p,
@@ -112,6 +130,17 @@ ul {
   outline-offset: 1px;
 }
 
+.search-input[aria-invalid="true"] {
+  border-color: var(--color-error);
+}
+
+.search-message {
+  min-height: 1.5em; /* keeps the layout from jumping when a message appears */
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-error);
+}
+
 .search-button {
   padding: var(--space-sm) var(--space-lg);
   font: inherit;
@@ -140,6 +169,31 @@ ul {
   margin-bottom: var(--space-md);
   font-size: var(--fs-large);
   color: var(--color-muted);
+}
+
+.section-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.unit-toggle {
+  padding: var(--space-xs) var(--space-md);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  background: var(--color-surface);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.unit-toggle:hover,
+.unit-toggle:focus-visible {
+  color: var(--color-surface);
+  background: var(--color-primary);
 }
 
 /* ---------- Current weather card ---------- */

@@ -1,22 +1,33 @@
 # Weather Dashboard
 
-The static layout for a weather app, built with semantic HTML and CSS (flexbox and CSS variables). It shows sample data for now. Live weather data comes in a later step.
+A weather dashboard built with HTML, CSS and plain JavaScript. The whole page is rendered from a JavaScript data object, so it is ready to switch to a real weather API. For now it shows sample data for Kanpur, India.
 
 ## Features
 
-- A city search form with a labelled input and a Search button
-- A current-weather card showing city, date, temperature, conditions, wind, humidity and feels-like temperature
-- A 7-day forecast row with day, icon and max/min temperatures
-- Emoji weather icons, so the page needs no image files
-- On small screens the forecast row scrolls sideways (`overflow-x: auto`)
+- **Data-driven rendering:** the current-weather card and the 7-day forecast are filled from a `sampleWeather` object. Change a value in it and refresh the page to see the change.
+- **°C / °F toggle:** temperatures are stored in Celsius and converted only when they are displayed, so values never drift.
+- **City search:** rejects empty input with a message and, for now, shows the typed city on the card.
+- **Weather emojis:** `getWeatherEmoji()` maps conditions such as `sunny`, `cloudy` and `rain` to an emoji, so the page needs no image files.
+- **Weather backgrounds:** the page background changes with the current condition (sunny, cloudy or rainy).
+- **Responsive:** on small screens the forecast row scrolls sideways.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page structure, current-weather sample data and the forecast card `<template>` |
+| `index.html` | Page structure and the forecast card `<template>` (no hard-coded weather data) |
 | `style.css` | Layout, colours and spacing, set through CSS variables |
-| `script.js` | Builds the 7 forecast cards from the template and handles the search form (will fetch real data later) |
+| `script.js` | Sample data, helper functions, rendering, the unit toggle and the search form |
+
+## Key functions in `script.js`
+
+| Function | What it does |
+| --- | --- |
+| `renderCurrent(data)` | Fills the current-weather card |
+| `renderForecast(days)` | Builds one forecast card per day from the template |
+| `getWeatherEmoji(condition)` | Returns the emoji for a condition |
+| `toFahrenheit(c)` | Converts Celsius to Fahrenheit |
+| `formatTemp(celsius)` | Shows a temperature in the selected unit, rounded |
 
 ## Run it
 

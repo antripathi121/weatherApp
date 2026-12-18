@@ -10,7 +10,7 @@
   <header class="site-header">
     <h1 class="site-title">Weather Dashboard</h1>
 
-    <form class="search-form" id="search-form" role="search">
+    <form class="search-form" id="search-form" role="search" novalidate>
       <label for="city-input" class="search-label">Search for a city</label>
       <div class="search-row">
         <input
@@ -20,39 +20,44 @@
           name="city"
           placeholder="e.g. Kanpur"
           autocomplete="off"
-          required
+          aria-describedby="search-message"
         >
         <button type="submit" class="search-button">Search</button>
       </div>
+      <p class="search-message" id="search-message" aria-live="polite"></p>
     </form>
   </header>
 
   <main class="dashboard">
     <section class="current-weather" aria-labelledby="current-heading">
-      <h2 id="current-heading" class="section-heading">Current weather</h2>
+      <div class="section-header">
+        <h2 id="current-heading" class="section-heading">Current weather</h2>
+        <button type="button" class="unit-toggle" id="unit-toggle">Switch to °F</button>
+      </div>
 
+      <!-- Values below are placeholders: script.js fills them from sampleWeather -->
       <div class="current-card">
         <div class="current-main">
-          <p class="current-city">Kanpur, India</p>
-          <p class="current-date">Friday, 18 December</p>
-          <p class="current-temp">21°C</p>
-          <p class="current-condition">Hazy sunshine</p>
+          <p class="current-city" id="current-city">--</p>
+          <p class="current-date" id="current-date">--</p>
+          <p class="current-temp" id="current-temp">--</p>
+          <p class="current-condition" id="current-condition">--</p>
         </div>
 
-        <div class="current-icon" role="img" aria-label="Hazy sunshine">🌤️</div>
+        <div class="current-icon" id="current-icon" role="img" aria-label="Loading"></div>
 
         <ul class="current-details">
           <li class="detail">
             <span class="detail-label">Wind</span>
-            <span class="detail-value current-wind">6 km/h</span>
+            <span class="detail-value current-wind" id="current-wind">--</span>
           </li>
           <li class="detail">
             <span class="detail-label">Humidity</span>
-            <span class="detail-value current-humidity">72%</span>
+            <span class="detail-value current-humidity" id="current-humidity">--</span>
           </li>
           <li class="detail">
             <span class="detail-label">Feels like</span>
-            <span class="detail-value current-feels">20°C</span>
+            <span class="detail-value current-feels" id="current-feels">--</span>
           </li>
         </ul>
       </div>
@@ -76,7 +81,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Sample data shown. Live weather is coming next week.</p>
+    <p>Sample data shown. Live weather is coming soon.</p>
   </footer>
 
   <script src="script.js"></script>
