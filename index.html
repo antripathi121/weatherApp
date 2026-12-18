@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Weather Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="site-header">
+    <h1 class="site-title">Weather Dashboard</h1>
+
+    <form class="search-form" id="search-form" role="search">
+      <label for="city-input" class="search-label">Search for a city</label>
+      <div class="search-row">
+        <input
+          type="text"
+          id="city-input"
+          class="search-input"
+          name="city"
+          placeholder="e.g. Nairobi"
+          autocomplete="off"
+          required
+        >
+        <button type="submit" class="search-button">Search</button>
+      </div>
+    </form>
+  </header>
+
+  <main class="dashboard">
+    <section class="current-weather" aria-labelledby="current-heading">
+      <h2 id="current-heading" class="section-heading">Current weather</h2>
+
+      <div class="current-card">
+        <div class="current-main">
+          <p class="current-city">Nairobi, Kenya</p>
+          <p class="current-date">Friday, 18 December</p>
+          <p class="current-temp">24°C</p>
+          <p class="current-condition">Partly cloudy</p>
+        </div>
+
+        <div class="current-icon" role="img" aria-label="Partly cloudy">⛅</div>
+
+        <ul class="current-details">
+          <li class="detail">
+            <span class="detail-label">Wind</span>
+            <span class="detail-value current-wind">12 km/h</span>
+          </li>
+          <li class="detail">
+            <span class="detail-label">Humidity</span>
+            <span class="detail-value current-humidity">64%</span>
+          </li>
+          <li class="detail">
+            <span class="detail-label">Feels like</span>
+            <span class="detail-value current-feels">25°C</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section class="forecast" aria-labelledby="forecast-heading">
+      <h2 id="forecast-heading" class="section-heading">7-day forecast</h2>
+
+      <ul class="forecast-list">
+        <li class="forecast-card">
+          <p class="forecast-day">Sat</p>
+          <p class="forecast-icon" role="img" aria-label="Sunny">☀️</p>
+          <p class="forecast-temps"><span class="forecast-max">27°</span> <span class="forecast-min">15°</span></p>
+        </li>
+        <li class="forecast-card">
+          <p class="forecast-day">Sun</p>
+          <p class="forecast-icon" role="img" aria-label="Partly cloudy">⛅</p>
+          <p class="forecast-temps"><span class="forecast-max">25°</span> <span class="forecast-min">14°</span></p>
+        </li>
+        <li class="forecast-card">
+          <p class="forecast-day">Mon</p>
+          <p class="forecast-icon" role="img" aria-label="Rain">🌧️</p>
+          <p class="forecast-temps"><span class="forecast-max">21°</span> <span class="forecast-min">13°</span></p>
+        </li>
+        <li class="forecast-card">
+          <p class="forecast-day">Tue</p>
+          <p class="forecast-icon" role="img" aria-label="Thunderstorms">⛈️</p>
+          <p class="forecast-temps"><span class="forecast-max">20°</span> <span class="forecast-min">13°</span></p>
+        </li>
+        <li class="forecast-card">
+          <p class="forecast-day">Wed</p>
+          <p class="forecast-icon" role="img" aria-label="Cloudy">☁️</p>
+          <p class="forecast-temps"><span class="forecast-max">22°</span> <span class="forecast-min">14°</span></p>
+        </li>
+        <li class="forecast-card">
+          <p class="forecast-day">Thu</p>
+          <p class="forecast-icon" role="img" aria-label="Sunny">☀️</p>
+          <p class="forecast-temps"><span class="forecast-max">26°</span> <span class="forecast-min">15°</span></p>
+        </li>
+        <li class="forecast-card">
+          <p class="forecast-day">Fri</p>
+          <p class="forecast-icon" role="img" aria-label="Mostly sunny">🌤️</p>
+          <p class="forecast-temps"><span class="forecast-max">27°</span> <span class="forecast-min">16°</span></p>
+        </li>
+      </ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Sample data shown. Live weather is coming next week.</p>
+  </footer>
+
+  <script src="script.js"></script>
+</body>
+</html>
