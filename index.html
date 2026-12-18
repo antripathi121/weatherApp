@@ -61,43 +61,17 @@
     <section class="forecast" aria-labelledby="forecast-heading">
       <h2 id="forecast-heading" class="section-heading">7-day forecast</h2>
 
-      <ul class="forecast-list">
+      <!-- Filled in by script.js using the template below -->
+      <ul class="forecast-list" id="forecast-list"></ul>
+
+      <!-- One forecast card: script.js copies this for each day -->
+      <template id="forecast-card-template">
         <li class="forecast-card">
-          <p class="forecast-day">Sat</p>
-          <p class="forecast-icon" role="img" aria-label="Foggy">🌫️</p>
-          <p class="forecast-temps"><span class="forecast-max">20°</span> <span class="forecast-min">8°</span></p>
+          <p class="forecast-day"></p>
+          <p class="forecast-icon" role="img"></p>
+          <p class="forecast-temps"><span class="forecast-max"></span> <span class="forecast-min"></span></p>
         </li>
-        <li class="forecast-card">
-          <p class="forecast-day">Sun</p>
-          <p class="forecast-icon" role="img" aria-label="Mostly sunny">🌤️</p>
-          <p class="forecast-temps"><span class="forecast-max">22°</span> <span class="forecast-min">9°</span></p>
-        </li>
-        <li class="forecast-card">
-          <p class="forecast-day">Mon</p>
-          <p class="forecast-icon" role="img" aria-label="Sunny">☀️</p>
-          <p class="forecast-temps"><span class="forecast-max">23°</span> <span class="forecast-min">9°</span></p>
-        </li>
-        <li class="forecast-card">
-          <p class="forecast-day">Tue</p>
-          <p class="forecast-icon" role="img" aria-label="Partly cloudy">⛅</p>
-          <p class="forecast-temps"><span class="forecast-max">21°</span> <span class="forecast-min">10°</span></p>
-        </li>
-        <li class="forecast-card">
-          <p class="forecast-day">Wed</p>
-          <p class="forecast-icon" role="img" aria-label="Foggy">🌫️</p>
-          <p class="forecast-temps"><span class="forecast-max">19°</span> <span class="forecast-min">7°</span></p>
-        </li>
-        <li class="forecast-card">
-          <p class="forecast-day">Thu</p>
-          <p class="forecast-icon" role="img" aria-label="Foggy">🌫️</p>
-          <p class="forecast-temps"><span class="forecast-max">18°</span> <span class="forecast-min">7°</span></p>
-        </li>
-        <li class="forecast-card">
-          <p class="forecast-day">Fri</p>
-          <p class="forecast-icon" role="img" aria-label="Sunny">☀️</p>
-          <p class="forecast-temps"><span class="forecast-max">21°</span> <span class="forecast-min">8°</span></p>
-        </li>
-      </ul>
+      </template>
     </section>
   </main>
 

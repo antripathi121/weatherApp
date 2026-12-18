@@ -14,9 +14,9 @@ The static layout for a weather app, built with semantic HTML and CSS (flexbox a
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page structure and sample data |
+| `index.html` | Page structure, current-weather sample data and the forecast card `<template>` |
 | `style.css` | Layout, colours and spacing, set through CSS variables |
-| `script.js` | Handles the search form (will fetch real data later) |
+| `script.js` | Builds the 7 forecast cards from the template and handles the search form (will fetch real data later) |
 
 ## Run it
 
