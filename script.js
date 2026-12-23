@@ -1,48 +1,71 @@
 // Weather Dashboard
-// Everything on the page is rendered from the sampleWeather object.
+// Live data comes from the free Open-Meteo API (no API key needed).
+// The API response is converted into our own data shape, then rendered.
 // Temperatures are always stored in Celsius and only converted when shown.
 
-// ---------- Sample data (Kanpur, December) ----------
+// ---------- Fallback data ----------
+// Shown only if the very first load fails (e.g. no internet connection).
+// Conditions are Open-Meteo weather codes, the same as live data.
 const sampleWeather = {
   current: {
     city: "Kanpur, India",
     date: "2026-12-19",
     tempC: 21,
     feelsLikeC: 20,
-    condition: "mostly-sunny",
+    condition: 1,
+    isDay: true,
     windKph: 6,
     humidity: 72,
   },
   daily: [
-    { date: "2026-12-20", condition: "fog",           maxC: 20, minC: 8 },
-    { date: "2026-12-21", condition: "mostly-sunny",  maxC: 22, minC: 9 },
-    { date: "2026-12-22", condition: "sunny",         maxC: 23, minC: 9 },
-    { date: "2026-12-23", condition: "partly-cloudy", maxC: 21, minC: 10 },
-    { date: "2026-12-24", condition: "cloudy",        maxC: 19, minC: 8 },
-    { date: "2026-12-25", condition: "rain",          maxC: 17, minC: 9 },
-    { date: "2026-12-26", condition: "sunny",         maxC: 21, minC: 8 },
+    { date: "2026-12-20", condition: 45, maxC: 20, minC: 8 },
+    { date: "2026-12-21", condition: 1,  maxC: 22, minC: 9 },
+    { date: "2026-12-22", condition: 0,  maxC: 23, minC: 9 },
+    { date: "2026-12-23", condition: 2,  maxC: 21, minC: 10 },
+    { date: "2026-12-24", condition: 3,  maxC: 19, minC: 8 },
+    { date: "2026-12-25", condition: 61, maxC: 17, minC: 9 },
+    { date: "2026-12-26", condition: 0,  maxC: 21, minC: 8 },
   ],
 };
 
-// ---------- Conditions ----------
+const DEFAULT_CITY = "Kanpur";
+
+// ---------- Weather codes ----------
+// Open-Meteo uses WMO weather codes: https://open-meteo.com/en/docs
 // theme picks the page background (see body[data-theme] in style.css)
-const CONDITIONS = {
-  "sunny":         { emoji: "☀️", label: "Sunny",         theme: "sunny" },
-  "mostly-sunny":  { emoji: "🌤️", label: "Mostly sunny",  theme: "sunny" },
-  "partly-cloudy": { emoji: "⛅", label: "Partly cloudy", theme: "cloudy" },
-  "cloudy":        { emoji: "☁️", label: "Cloudy",        theme: "cloudy" },
-  "fog":           { emoji: "🌫️", label: "Foggy",         theme: "cloudy" },
-  "rain":          { emoji: "🌧️", label: "Rain",          theme: "rainy" },
-  "storm":         { emoji: "⛈️", label: "Thunderstorms", theme: "rainy" },
+const WEATHER_CODES = [
+  { codes: [0],            emoji: "☀️", label: "Clear sky",     theme: "sunny" },
+  { codes: [1],            emoji: "🌤️", label: "Mainly clear",  theme: "sunny" },
+  { codes: [2],            emoji: "⛅", label: "Partly cloudy", theme: "cloudy" },
+  { codes: [3],            emoji: "☁️", label: "Overcast",      theme: "cloudy" },
+  { codes: [45, 48],       emoji: "🌫️", label: "Fog",           theme: "cloudy" },
+  { codes: [51, 53, 55],   emoji: "🌦️", label: "Drizzle",       theme: "rainy" },
+  { codes: [56, 57],       emoji: "🌧️", label: "Freezing drizzle", theme: "rainy" },
+  { codes: [61, 63, 65],   emoji: "🌧️", label: "Rain",          theme: "rainy" },
+  { codes: [66, 67],       emoji: "🌧️", label: "Freezing rain", theme: "rainy" },
+  { codes: [71, 73, 75, 77], emoji: "❄️", label: "Snow",        theme: "cloudy" },
+  { codes: [80, 81, 82],   emoji: "🌦️", label: "Rain showers",  theme: "rainy" },
+  { codes: [85, 86],       emoji: "🌨️", label: "Snow showers",  theme: "cloudy" },
+  { codes: [95, 96, 99],   emoji: "⛈️", label: "Thunderstorm",  theme: "rainy" },
+];
+
+// Clear skies at night get a moon instead of a sun
+const NIGHT_CONDITIONS = {
+  0: { emoji: "🌙", label: "Clear night", theme: "night" },
+  1: { emoji: "🌙", label: "Mainly clear", theme: "night" },
 };
 
-function getCondition(condition) {
-  const key = String(condition).trim().toLowerCase();
-  return CONDITIONS[key] ?? { emoji: "🌡️", label: condition, theme: "default" };
+const UNKNOWN_CONDITION = { emoji: "🌡️", label: "Unknown", theme: "default" };
+
+function getCondition(code, isDay = true) {
+  if (!isDay && NIGHT_CONDITIONS[code]) {
+    return NIGHT_CONDITIONS[code];
+  }
+  return WEATHER_CODES.find((entry) => entry.codes.includes(code)) ?? UNKNOWN_CONDITION;
 }
 
-function getWeatherEmoji(condition) {
-  return getCondition(condition).emoji;
+function getWeatherEmoji(code, isDay = true) {
+  return getCondition(code, isDay).emoji;
 }
 
 // ---------- Units ----------
@@ -65,6 +88,83 @@ function formatDate(dateString, options) {
   return new Date(`${dateString}T00:00`).toLocaleDateString("en-IN", options);
 }
 
+// ---------- API ----------
+// Returns the first matching place ({ name, latitude, longitude, country, ... })
+// or null if no city was found.
+async function getCoordinates(city) {
+  const url = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Geocoding failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.results?.[0] ?? null;
+}
+
+// Returns Open-Meteo's raw JSON: { current: {...}, daily: {...}, ... }
+async function getWeather(lat, lon) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
+    `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day` +
+    `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+    `&timezone=auto`;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Failed to fetch weather: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data;
+}
+
+// Converts the API response into the same shape as sampleWeather,
+// so renderCurrent() and renderForecast() work without changes.
+function toWeatherData(place, apiData) {
+  const { current, daily } = apiData;
+
+  return {
+    current: {
+      city: [place.name, place.country].filter(Boolean).join(", "),
+      date: current.time.slice(0, 10),
+      tempC: current.temperature_2m,
+      feelsLikeC: current.apparent_temperature,
+      condition: current.weather_code,
+      isDay: current.is_day === 1,
+      windKph: current.wind_speed_10m,
+      humidity: current.relative_humidity_2m,
+    },
+    daily: daily.time.map((date, i) => ({
+      date: date,
+      condition: daily.weather_code[i],
+      maxC: daily.temperature_2m_max[i],
+      minC: daily.temperature_2m_min[i],
+    })),
+  };
+}
+
+// Wraps the browser's callback-based geolocation in a Promise so we can await it
+function getCurrentPosition() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(userError("Your browser doesn't support location. Please search for a city instead."));
+      return;
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => resolve(position.coords),
+      (error) => {
+        const message = error.code === error.PERMISSION_DENIED
+          ? "Location access was blocked. Allow it in your browser, or search for a city instead."
+          : "Couldn't find your location. Please search for a city instead.";
+        reject(userError(message));
+      },
+      { timeout: 10000 }
+    );
+  });
+}
+
 // ---------- Rendering ----------
 const elements = {
   city: document.getElementById("current-city"),
@@ -78,10 +178,16 @@ const elements = {
   forecastList: document.getElementById("forecast-list"),
   cardTemplate: document.getElementById("forecast-card-template"),
   unitToggle: document.getElementById("unit-toggle"),
+  dashboard: document.querySelector(".dashboard"),
+  searchForm: document.getElementById("search-form"),
+  cityInput: document.getElementById("city-input"),
+  searchButton: document.getElementById("search-button"),
+  locationButton: document.getElementById("location-button"),
+  message: document.getElementById("search-message"),
 };
 
 function renderCurrent(data) {
-  const condition = getCondition(data.condition);
+  const condition = getCondition(data.condition, data.isDay);
 
   elements.city.textContent = data.city;
   elements.date.textContent = formatDate(data.date, {
@@ -93,11 +199,11 @@ function renderCurrent(data) {
   elements.condition.textContent = condition.label;
   elements.icon.textContent = condition.emoji;
   elements.icon.setAttribute("aria-label", condition.label);
-  elements.wind.textContent = `${data.windKph} km/h`;
+  elements.wind.textContent = `${Math.round(data.windKph)} km/h`;
   elements.humidity.textContent = `${data.humidity}%`;
   elements.feels.textContent = formatTemp(data.feelsLikeC);
 
-  // Stretch goal: background colour follows the current condition
+  // Background colour follows the current condition
   document.body.dataset.theme = condition.theme;
 }
 
@@ -127,40 +233,109 @@ function renderForecast(days) {
   elements.forecastList.replaceChildren(...days.map(createForecastCard));
 }
 
+// ---------- App state ----------
+let weatherData = null; // the data currently on screen, in our own shape
+let isLoading = false;
+
 function render() {
-  renderCurrent(sampleWeather.current);
-  renderForecast(sampleWeather.daily);
   elements.unitToggle.textContent = `Switch to °${unit === "C" ? "F" : "C"}`;
+  if (!weatherData) return;
+  renderCurrent(weatherData.current);
+  renderForecast(weatherData.daily);
 }
 
-// ---------- Unit toggle ----------
+// ---------- Messages & loading ----------
+// type is "info" (grey) or "error" (red); an empty text hides the message
+function showMessage(text, type = "info") {
+  elements.message.textContent = text;
+  elements.message.dataset.type = type;
+}
+
+// An Error whose message is safe and friendly to show on the page
+function userError(message) {
+  const error = new Error(message);
+  error.userMessage = message;
+  return error;
+}
+
+function setLoading(loading) {
+  isLoading = loading;
+  elements.searchButton.disabled = loading;
+  elements.locationButton.disabled = loading;
+  elements.dashboard.setAttribute("aria-busy", String(loading));
+}
+
+// Runs fetchData() with a loading message, then shows the result or an error.
+// Used by the search form, the location button and the first page load.
+async function loadWeather(loadingText, fetchData) {
+  if (isLoading) return; // ignore extra clicks while a request is running
+
+  setLoading(true);
+  showMessage(loadingText);
+
+  try {
+    weatherData = await fetchData();
+    render();
+    showMessage("");
+  } catch (error) {
+    console.error(error);
+    let text = error.userMessage
+      ?? "Couldn't load the weather. Check your internet connection and try again.";
+
+    // If nothing has loaded yet, show sample data instead of an empty page
+    if (!weatherData) {
+      weatherData = sampleWeather;
+      render();
+      text += " Showing sample data for now.";
+    }
+    showMessage(text, "error");
+  } finally {
+    setLoading(false);
+  }
+}
+
+function loadCity(city) {
+  return loadWeather(`Loading weather for ${city}…`, async () => {
+    const place = await getCoordinates(city);
+    if (!place) {
+      throw userError(`City not found: "${city}". Check the spelling and try again.`);
+    }
+    const apiData = await getWeather(place.latitude, place.longitude);
+    return toWeatherData(place, apiData);
+  });
+}
+
+function loadMyLocation() {
+  return loadWeather("Finding your location…", async () => {
+    const { latitude, longitude } = await getCurrentPosition();
+    const apiData = await getWeather(latitude, longitude);
+    return toWeatherData({ name: "Your location" }, apiData);
+  });
+}
+
+// ---------- Events ----------
 elements.unitToggle.addEventListener("click", () => {
   unit = unit === "C" ? "F" : "C";
   render();
 });
 
-// ---------- Search ----------
-const searchForm = document.getElementById("search-form");
-const cityInput = document.getElementById("city-input");
-const searchMessage = document.getElementById("search-message");
-
-searchForm.addEventListener("submit", (event) => {
+elements.searchForm.addEventListener("submit", (event) => {
   event.preventDefault(); // stop the page from reloading
-  const city = cityInput.value.trim();
+  const city = elements.cityInput.value.trim();
 
   if (city === "") {
-    searchMessage.textContent = "Please enter a city name.";
-    cityInput.setAttribute("aria-invalid", "true");
-    cityInput.focus();
+    showMessage("Please enter a city name.", "error");
+    elements.cityInput.setAttribute("aria-invalid", "true");
+    elements.cityInput.focus();
     return;
   }
 
-  searchMessage.textContent = "";
-  cityInput.removeAttribute("aria-invalid");
-
-  // For now, just show the typed city on the card (real data comes later)
-  sampleWeather.current.city = city;
-  render();
+  elements.cityInput.removeAttribute("aria-invalid");
+  loadCity(city);
 });
 
+elements.locationButton.addEventListener("click", loadMyLocation);
+
+// ---------- Start ----------
 render();
+loadCity(DEFAULT_CITY);

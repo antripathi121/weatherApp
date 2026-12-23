@@ -22,8 +22,9 @@
           autocomplete="off"
           aria-describedby="search-message"
         >
-        <button type="submit" class="search-button">Search</button>
+        <button type="submit" class="search-button" id="search-button">Search</button>
       </div>
+      <button type="button" class="location-button" id="location-button">📍 Use my location</button>
       <p class="search-message" id="search-message" aria-live="polite"></p>
     </form>
   </header>
@@ -35,7 +36,7 @@
         <button type="button" class="unit-toggle" id="unit-toggle">Switch to °F</button>
       </div>
 
-      <!-- Values below are placeholders: script.js fills them from sampleWeather -->
+      <!-- Values below are placeholders: script.js fills them with live weather -->
       <div class="current-card">
         <div class="current-main">
           <p class="current-city" id="current-city">--</p>
@@ -81,7 +82,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Sample data shown. Live weather is coming soon.</p>
+    <p>Weather data by <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a></p>
   </footer>
 
   <script src="script.js"></script>

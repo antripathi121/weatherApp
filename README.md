@@ -1,34 +1,37 @@
 # Weather Dashboard
 
-A weather dashboard built with HTML, CSS and plain JavaScript. The whole page is rendered from a JavaScript data object, so it is ready to switch to a real weather API. For now it shows sample data for Kanpur, India.
+A weather dashboard built with HTML, CSS and plain JavaScript. Search any city to see its current weather and 7-day forecast, using live data from the free [Open-Meteo API](https://open-meteo.com/) (no API key needed).
 
 ## Features
 
-- **Data-driven rendering:** the current-weather card and the 7-day forecast are filled from a `sampleWeather` object. Change a value in it and refresh the page to see the change.
-- **°C / °F toggle:** temperatures are stored in Celsius and converted only when they are displayed, so values never drift.
-- **City search:** rejects empty input with a message and, for now, shows the typed city on the card.
-- **Weather emojis:** `getWeatherEmoji()` maps conditions such as `sunny`, `cloudy` and `rain` to an emoji, so the page needs no image files.
-- **Weather backgrounds:** the page background changes with the current condition (sunny, cloudy or rainy).
+- **Live weather for any city:** two chained API calls turn a city name into coordinates, then coordinates into weather.
+- **Use my location:** gets weather for where you are with `navigator.geolocation`, skipping the city lookup.
+- **°C / °F toggle:** temperatures are stored in Celsius and converted only when they are displayed.
+- **Clear feedback:** a loading message while data is fetched, "City not found" for unknown cities, a friendly message for network errors, and a prompt for empty searches.
+- **Weather emojis:** Open-Meteo weather codes are mapped to emojis and labels, with a moon for clear nights.
+- **Weather backgrounds:** the page colour changes with the current condition (sunny, cloudy, rainy or night).
 - **Responsive:** on small screens the forecast row scrolls sideways.
+
+## How it works
+
+```
+city name ──getCoordinates()──▶ latitude/longitude ──getWeather()──▶ raw JSON
+                                                                         │
+                       renderCurrent() + renderForecast() ◀──toWeatherData()
+```
+
+`toWeatherData()` converts the API response into the app's own data shape, so the render functions don't depend on the API's field names.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | Page structure and the forecast card `<template>` (no hard-coded weather data) |
+| `index.html` | Page structure and the forecast card `<template>` |
 | `style.css` | Layout, colours and spacing, set through CSS variables |
-| `script.js` | Sample data, helper functions, rendering, the unit toggle and the search form |
-
-## Key functions in `script.js`
-
-| Function | What it does |
-| --- | --- |
-| `renderCurrent(data)` | Fills the current-weather card |
-| `renderForecast(days)` | Builds one forecast card per day from the template |
-| `getWeatherEmoji(condition)` | Returns the emoji for a condition |
-| `toFahrenheit(c)` | Converts Celsius to Fahrenheit |
-| `formatTemp(celsius)` | Shows a temperature in the selected unit, rounded |
+| `script.js` | API calls, data conversion, rendering, unit toggle, search and location |
 
 ## Run it
 
 No build step is needed. Open `index.html` in a browser.
+
+Weather data by [Open-Meteo.com](https://open-meteo.com/).

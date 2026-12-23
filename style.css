@@ -61,6 +61,11 @@ body[data-theme="rainy"] {
   --color-accent: #e3ebf4;
 }
 
+body[data-theme="night"] {
+  --color-bg: #dcdff0;
+  --color-accent: #e8eaf6;
+}
+
 p,
 h1,
 h2,
@@ -138,7 +143,34 @@ ul {
   min-height: 1.5em; /* keeps the layout from jumping when a message appears */
   font-size: var(--fs-small);
   font-weight: 600;
+  color: var(--color-muted);
+}
+
+.search-message[data-type="error"] {
   color: var(--color-error);
+}
+
+.location-button {
+  align-self: flex-start;
+  padding: var(--space-xs) 0;
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+.location-button:hover,
+.location-button:focus-visible {
+  text-decoration: underline;
+}
+
+.search-button:disabled,
+.location-button:disabled {
+  opacity: 0.6;
+  cursor: wait;
 }
 
 .search-button {
@@ -163,6 +195,12 @@ ul {
   flex-direction: column;
   gap: var(--space-xl);
   padding-bottom: var(--space-xl);
+}
+
+/* Dim the old data while new data is loading */
+.dashboard[aria-busy="true"] {
+  opacity: 0.5;
+  transition: opacity 0.2s ease;
 }
 
 .section-heading {
@@ -306,6 +344,10 @@ ul {
   font-size: var(--fs-small);
   text-align: center;
   color: var(--color-muted);
+}
+
+.site-footer a {
+  color: var(--color-primary-dark);
 }
 
 /* ---------- Small screens ---------- */
