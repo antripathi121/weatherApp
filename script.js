@@ -144,6 +144,35 @@ function toWeatherData(place, apiData) {
   };
 }
 
+// Reverse geocoding (coordinates → place name), which Open-Meteo doesn't offer.
+// Uses BigDataCloud's free client-side API (no key needed).
+// Returns { name, country } in the same shape as getCoordinates().
+async function getPlaceName(lat, lon) {
+  const url = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=en`;
+
+  const response = await fetch(url);
+  if (!response.ok) {
+    throw new Error(`Reverse geocoding failed: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return {
+    // city can be an empty string in remote areas, so fall back step by step
+    name: data.city || data.locality || data.principalSubdivision || "Your location",
+    country: getCountryName(data.countryCode) || data.countryName,
+  };
+}
+
+// "GB" → "United Kingdom" (BigDataCloud's own countryName is the long official name)
+function getCountryName(countryCode) {
+  if (!countryCode) return "";
+  try {
+    return new Intl.DisplayNames(["en"], { type: "region" }).of(countryCode);
+  } catch {
+    return "";
+  }
+}
+
 // Wraps the browser's callback-based geolocation in a Promise so we can await it
 function getCurrentPosition() {
   return new Promise((resolve, reject) => {
@@ -308,8 +337,18 @@ function loadCity(city) {
 function loadMyLocation() {
   return loadWeather("Finding your location…", async () => {
     const { latitude, longitude } = await getCurrentPosition();
-    const apiData = await getWeather(latitude, longitude);
-    return toWeatherData({ name: "Your location" }, apiData);
+
+    // Fetch the weather and the place name at the same time.
+    // The name is a nice extra: if that lookup fails, we still show the weather.
+    const [apiData, place] = await Promise.all([
+      getWeather(latitude, longitude),
+      getPlaceName(latitude, longitude).catch((error) => {
+        console.warn(error);
+        return { name: "Your location" };
+      }),
+    ]);
+
+    return toWeatherData(place, apiData);
   });
 }
 
