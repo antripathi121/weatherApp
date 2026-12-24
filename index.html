@@ -27,6 +27,13 @@
       <button type="button" class="location-button" id="location-button">📍 Use my location</button>
       <p class="search-message" id="search-message" aria-live="polite"></p>
     </form>
+
+    <section class="saved" aria-labelledby="saved-heading">
+      <h2 id="saved-heading" class="saved-heading">Saved cities</h2>
+      <!-- Filled in by script.js from localStorage -->
+      <ul class="saved-list" id="saved-list"></ul>
+      <p class="saved-empty" id="saved-empty">No saved cities yet. Search for a city, then press ☆ Save.</p>
+    </section>
   </header>
 
   <main class="dashboard">
@@ -39,7 +46,10 @@
       <!-- Values below are placeholders: script.js fills them with live weather -->
       <div class="current-card">
         <div class="current-main">
-          <p class="current-city" id="current-city">--</p>
+          <div class="current-city-row">
+            <p class="current-city" id="current-city">--</p>
+            <button type="button" class="save-button" id="save-button" aria-pressed="false" hidden>☆ Save</button>
+          </div>
           <p class="current-date" id="current-date">--</p>
           <p class="current-temp" id="current-temp">--</p>
           <p class="current-condition" id="current-condition">--</p>
@@ -61,6 +71,20 @@
             <span class="detail-value current-feels" id="current-feels">--</span>
           </li>
         </ul>
+      </div>
+    </section>
+
+    <section class="hourly" id="hourly-section" aria-labelledby="hourly-heading" hidden>
+      <h2 id="hourly-heading" class="section-heading">Today, hour by hour</h2>
+
+      <div class="hourly-card">
+        <!-- The chart is for sighted users; the table below gives screen readers the same data -->
+        <ol class="hourly-chart" id="hourly-chart" aria-hidden="true"></ol>
+        <table class="visually-hidden">
+          <caption>Today's temperature by hour</caption>
+          <thead><tr><th scope="col">Time</th><th scope="col">Temperature</th></tr></thead>
+          <tbody id="hourly-table-body"></tbody>
+        </table>
       </div>
     </section>
 

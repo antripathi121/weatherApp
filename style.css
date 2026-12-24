@@ -197,6 +197,236 @@ ul {
   padding-bottom: var(--space-xl);
 }
 
+/* ---------- Accessibility helpers ---------- */
+/* Clear focus ring for keyboard users on every interactive element */
+:focus-visible {
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Hidden on screen but still read by screen readers */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ---------- Saved cities ---------- */
+.saved {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+  width: 100%;
+  max-width: 480px;
+}
+
+.saved-heading {
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.saved-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.saved-list:empty {
+  display: none;
+}
+
+.saved-empty {
+  font-size: var(--fs-small);
+  color: var(--color-muted);
+}
+
+.chip {
+  display: flex;
+  align-items: center;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+}
+
+.chip-load,
+.chip-remove {
+  font: inherit;
+  font-size: var(--fs-small);
+  color: var(--color-text);
+  background: none;
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.chip-load {
+  padding: var(--space-xs) var(--space-xs) var(--space-xs) var(--space-md);
+  font-weight: 600;
+}
+
+.chip-load[aria-current="true"] {
+  color: var(--color-primary-dark);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.chip-load:disabled {
+  cursor: wait;
+  opacity: 0.6;
+}
+
+.chip-remove {
+  min-width: 2rem;  /* comfortable tap target */
+  min-height: 2rem;
+  font-size: var(--fs-base);
+  line-height: 1;
+  color: var(--color-muted);
+}
+
+.chip-load:hover,
+.chip-remove:hover {
+  color: var(--color-primary-dark);
+}
+
+/* ---------- Save button ---------- */
+.current-city-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-sm) var(--space-md);
+}
+
+.save-button {
+  padding: var(--space-xs) var(--space-md);
+  font: inherit;
+  font-size: var(--fs-small);
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  background: var(--color-accent);
+  border: 1px solid transparent;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.save-button:hover {
+  border-color: var(--color-primary);
+}
+
+.save-button[aria-pressed="true"] {
+  color: var(--color-surface);
+  background: var(--color-primary);
+}
+
+/* ---------- Hourly chart (stretch goal) ---------- */
+.hourly-card {
+  padding: var(--space-lg) var(--space-md) var(--space-md);
+  background: var(--color-surface);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow-x: auto; /* scrolls inside the card on small screens */
+}
+
+.hourly-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 600px;
+  height: 180px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hourly-item {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.hourly-bar {
+  width: 100%;
+  max-width: 24px;
+  height: calc((100% - 2.5rem) * var(--h) / 100); /* leave room for the value and hour labels */
+  min-height: 4px;
+  background: var(--color-primary);
+  border-radius: 4px 4px 0 0; /* rounded top, square at the baseline */
+  opacity: 0.75;
+}
+
+.hourly-item.is-now .hourly-bar,
+.hourly-item:hover .hourly-bar {
+  opacity: 1;
+}
+
+.hourly-value {
+  height: 1.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text);
+  visibility: hidden; /* only the warmest and coldest hours are labelled */
+}
+
+.hourly-value.is-labelled {
+  visibility: visible;
+}
+
+.hourly-label {
+  height: 1.25rem;
+  padding-top: var(--space-xs);
+  font-size: 0.6875rem;
+  color: var(--color-muted);
+  white-space: nowrap;
+  border-top: 1px solid var(--color-border); /* the baseline */
+  width: 100%;
+  text-align: center;
+}
+
+/* Show every 3rd hour label to avoid crowding, plus "Now" */
+.hourly-item:not(:nth-child(3n + 1)):not(.is-now) .hourly-label {
+  color: transparent;
+}
+
+.hourly-item.is-now .hourly-label {
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.hourly-tooltip {
+  position: absolute;
+  bottom: calc(100% - 1rem);
+  left: 50%;
+  z-index: 1;
+  padding: var(--space-xs) var(--space-sm);
+  font-size: var(--fs-small);
+  white-space: nowrap;
+  color: var(--color-surface);
+  background: var(--color-text);
+  border-radius: 6px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.hourly-item:hover .hourly-tooltip {
+  opacity: 1;
+}
+
+/* Keep the first and last tooltips inside the card */
+.hourly-item:first-child .hourly-tooltip { left: 0; transform: none; }
+.hourly-item:last-child .hourly-tooltip { left: auto; right: 0; transform: none; }
+
 /* Dim the old data while new data is loading */
 .dashboard[aria-busy="true"] {
   opacity: 0.5;
@@ -368,5 +598,56 @@ ul {
 
   .current-temp {
     font-size: 3rem;
+  }
+
+  .current-city-row {
+    justify-content: center;
+  }
+
+  .current-icon {
+    font-size: 4rem;
+  }
+
+  .dashboard {
+    gap: var(--space-lg);
+  }
+
+  .section-heading {
+    font-size: var(--fs-base);
+  }
+}
+
+/* Phones around 375px wide */
+@media (max-width: 400px) {
+  .site-header {
+    padding-top: var(--space-lg);
+    gap: var(--space-md);
+  }
+
+  .site-title {
+    font-size: var(--fs-large);
+  }
+
+  .search-button {
+    padding: var(--space-sm) var(--space-md);
+  }
+
+  .current-card {
+    padding: var(--space-md);
+  }
+
+  .current-city {
+    font-size: var(--fs-large);
+  }
+
+  .forecast-card {
+    flex-basis: 76px;
+  }
+}
+
+/* Respect users who ask for less motion */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
   }
 }

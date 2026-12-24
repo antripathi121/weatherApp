@@ -108,6 +108,7 @@ async function getWeather(lat, lon) {
   const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}` +
     `&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,relative_humidity_2m,is_day` +
     `&daily=weather_code,temperature_2m_max,temperature_2m_min` +
+    `&hourly=temperature_2m` +
     `&timezone=auto`;
 
   const response = await fetch(url);
@@ -122,12 +123,14 @@ async function getWeather(lat, lon) {
 // Converts the API response into the same shape as sampleWeather,
 // so renderCurrent() and renderForecast() work without changes.
 function toWeatherData(place, apiData) {
-  const { current, daily } = apiData;
+  const { current, daily, hourly } = apiData;
+  const today = current.time.slice(0, 10); // "2026-12-24T01:15" → "2026-12-24"
 
   return {
     current: {
       city: [place.name, place.country].filter(Boolean).join(", "),
-      date: current.time.slice(0, 10),
+      date: today,
+      hour: Number(current.time.slice(11, 13)), // "2026-12-24T01:15" → 1
       tempC: current.temperature_2m,
       feelsLikeC: current.apparent_temperature,
       condition: current.weather_code,
@@ -141,6 +144,11 @@ function toWeatherData(place, apiData) {
       maxC: daily.temperature_2m_max[i],
       minC: daily.temperature_2m_min[i],
     })),
+    // hourly covers all 7 days (168 hours): keep only today's 24
+    hourly: hourly.time
+      .map((time, i) => ({ time: time, tempC: hourly.temperature_2m[i] }))
+      .filter((entry) => entry.time.startsWith(today))
+      .map((entry) => ({ hour: Number(entry.time.slice(11, 13)), tempC: entry.tempC })),
   };
 }
 
@@ -213,6 +221,12 @@ const elements = {
   searchButton: document.getElementById("search-button"),
   locationButton: document.getElementById("location-button"),
   message: document.getElementById("search-message"),
+  saveButton: document.getElementById("save-button"),
+  savedList: document.getElementById("saved-list"),
+  savedEmpty: document.getElementById("saved-empty"),
+  hourlySection: document.getElementById("hourly-section"),
+  hourlyChart: document.getElementById("hourly-chart"),
+  hourlyTableBody: document.getElementById("hourly-table-body"),
 };
 
 function renderCurrent(data) {
@@ -262,14 +276,200 @@ function renderForecast(days) {
   elements.forecastList.replaceChildren(...days.map(createForecastCard));
 }
 
+// "0" → "12am", "15" → "3pm"
+function formatHour(hour) {
+  return `${hour % 12 || 12}${hour < 12 ? "am" : "pm"}`;
+}
+
+// Stretch goal: today's temperature by hour as a CSS column chart.
+// Column heights are set with a CSS variable (--h), so no styles live in the HTML.
+function renderHourly(hours, currentHour) {
+  elements.hourlySection.hidden = !hours || hours.length === 0;
+  if (elements.hourlySection.hidden) return;
+
+  const temps = hours.map((entry) => entry.tempC);
+  const min = Math.min(...temps);
+  const max = Math.max(...temps);
+  const range = max - min || 1;
+  // Label only the warmest and coldest hours; the tooltip and table carry the rest
+  const maxHour = hours[temps.indexOf(max)].hour;
+  const minHour = hours[temps.indexOf(min)].hour;
+
+  const columns = hours.map(({ hour, tempC }) => {
+    const item = document.createElement("li");
+    item.className = "hourly-item";
+    if (hour === currentHour) item.classList.add("is-now");
+
+    const value = document.createElement("span");
+    value.className = "hourly-value";
+    value.textContent = formatTemp(tempC, false);
+    if (hour === maxHour || hour === minHour) value.classList.add("is-labelled");
+
+    const bar = document.createElement("span");
+    bar.className = "hourly-bar";
+    // Coldest hour gets 15% of the height, warmest 100%
+    bar.style.setProperty("--h", 15 + 85 * (tempC - min) / range);
+
+    const label = document.createElement("span");
+    label.className = "hourly-label";
+    label.textContent = hour === currentHour ? "Now" : formatHour(hour);
+
+    const tooltip = document.createElement("span");
+    tooltip.className = "hourly-tooltip";
+    tooltip.textContent = `${formatHour(hour)} · ${formatTemp(tempC)}`;
+
+    item.append(value, bar, label, tooltip);
+    return item;
+  });
+  elements.hourlyChart.replaceChildren(...columns);
+
+  // On narrow screens the chart scrolls: bring the current hour into view
+  const card = elements.hourlyChart.parentElement;
+  const now = elements.hourlyChart.querySelector(".is-now");
+  if (now && card.scrollWidth > card.clientWidth) {
+    const offset = now.getBoundingClientRect().left - card.getBoundingClientRect().left;
+    card.scrollLeft += offset - card.clientWidth / 2;
+  }
+
+  // Same data as a table for screen readers
+  const rows = hours.map(({ hour, tempC }) => {
+    const row = document.createElement("tr");
+    const time = document.createElement("td");
+    time.textContent = hour === currentHour ? `${formatHour(hour)} (now)` : formatHour(hour);
+    const temp = document.createElement("td");
+    temp.textContent = formatTemp(tempC);
+    row.append(time, temp);
+    return row;
+  });
+  elements.hourlyTableBody.replaceChildren(...rows);
+}
+
+// ---------- Saved data (localStorage) ----------
+const STORAGE_KEYS = {
+  savedCities: "weatherApp.savedCities",
+  lastPlace: "weatherApp.lastPlace",
+  unit: "weatherApp.unit",
+};
+
+// Reads JSON from localStorage. Old or broken data falls back instead of crashing.
+function readStorage(key, fallback) {
+  try {
+    const text = localStorage.getItem(key);
+    return text === null ? fallback : JSON.parse(text);
+  } catch (error) {
+    console.warn(`Ignoring broken saved data for ${key}`, error);
+    return fallback;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (error) {
+    // e.g. storage full or blocked in private browsing: the app still works
+    console.warn(`Couldn't save ${key}`, error);
+  }
+}
+
+// A place we can load weather for: { name, country, latitude, longitude }
+function isValidPlace(place) {
+  return Boolean(place)
+    && typeof place.name === "string"
+    && Number.isFinite(place.latitude)
+    && Number.isFinite(place.longitude);
+}
+
+// Keep only the fields we need, so stored data stays small and predictable
+function toPlace({ name, country, latitude, longitude }) {
+  return { name, country: country ?? "", latitude, longitude };
+}
+
+// Same city if the names match (ignoring case) or the coordinates are within ~5 km.
+// The coordinate check catches the same city found by search and by GPS.
+function isSameCity(a, b) {
+  const sameName = a.name.toLowerCase() === b.name.toLowerCase()
+    && (a.country ?? "").toLowerCase() === (b.country ?? "").toLowerCase();
+  const sameSpot = Math.abs(a.latitude - b.latitude) < 0.05
+    && Math.abs(a.longitude - b.longitude) < 0.05;
+  return sameName || sameSpot;
+}
+
 // ---------- App state ----------
-let weatherData = null; // the data currently on screen, in our own shape
+let weatherData = null;  // the weather currently on screen, in our own shape
+let currentPlace = null; // the place it belongs to (null for sample data)
 let isLoading = false;
+
+const storedCities = readStorage(STORAGE_KEYS.savedCities, []);
+let savedCities = Array.isArray(storedCities) ? storedCities.filter(isValidPlace) : [];
+
+function isSaved(place) {
+  return savedCities.some((city) => isSameCity(city, place));
+}
+
+function saveCity(place) {
+  if (isSaved(place)) return false; // never save the same city twice
+  savedCities.push(toPlace(place));
+  writeStorage(STORAGE_KEYS.savedCities, savedCities);
+  return true;
+}
+
+function removeCity(place) {
+  savedCities = savedCities.filter((city) => !isSameCity(city, place));
+  writeStorage(STORAGE_KEYS.savedCities, savedCities);
+}
+
+// ---------- Rendering: saved cities ----------
+function renderSaveButton() {
+  const button = elements.saveButton;
+  button.hidden = !currentPlace;
+  if (!currentPlace) return;
+
+  const saved = isSaved(currentPlace);
+  button.setAttribute("aria-pressed", String(saved));
+  button.textContent = saved ? "★ Saved" : "☆ Save";
+  button.setAttribute("aria-label", saved
+    ? `Remove ${currentPlace.name} from saved cities`
+    : `Save ${currentPlace.name}`);
+}
+
+// Each saved city is a chip: a button that loads it, plus a small remove button
+function renderSavedCities() {
+  const chips = savedCities.map((city, index) => {
+    const item = document.createElement("li");
+    item.className = "chip";
+
+    const load = document.createElement("button");
+    load.type = "button";
+    load.className = "chip-load";
+    load.dataset.index = index;
+    load.textContent = city.name;
+    load.title = [city.name, city.country].filter(Boolean).join(", ");
+    if (currentPlace && isSameCity(city, currentPlace)) {
+      load.setAttribute("aria-current", "true");
+    }
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "chip-remove";
+    remove.dataset.index = index;
+    remove.setAttribute("aria-label", `Remove ${city.name}`);
+    remove.textContent = "×";
+
+    item.append(load, remove);
+    return item;
+  });
+
+  elements.savedList.replaceChildren(...chips);
+  elements.savedEmpty.hidden = savedCities.length > 0;
+}
 
 function render() {
   elements.unitToggle.textContent = `Switch to °${unit === "C" ? "F" : "C"}`;
+  renderSaveButton();
+  renderSavedCities();
   if (!weatherData) return;
   renderCurrent(weatherData.current);
+  renderHourly(weatherData.hourly, weatherData.current.hour);
   renderForecast(weatherData.daily);
 }
 
@@ -291,20 +491,27 @@ function setLoading(loading) {
   isLoading = loading;
   elements.searchButton.disabled = loading;
   elements.locationButton.disabled = loading;
+  elements.savedList.querySelectorAll(".chip-load").forEach((button) => {
+    button.disabled = loading;
+  });
   elements.dashboard.setAttribute("aria-busy", String(loading));
 }
 
-// Runs fetchData() with a loading message, then shows the result or an error.
-// Used by the search form, the location button and the first page load.
-async function loadWeather(loadingText, fetchData) {
+// Runs findPlace() to get { name, country, latitude, longitude }, fetches its
+// weather, and shows the result or a friendly error.
+// Used by the search form, saved-city chips, the location button and page load.
+async function loadWeather(loadingText, findPlace) {
   if (isLoading) return; // ignore extra clicks while a request is running
 
   setLoading(true);
   showMessage(loadingText);
 
   try {
-    weatherData = await fetchData();
-    render();
+    const place = await findPlace();
+    const apiData = await getWeather(place.latitude, place.longitude);
+    weatherData = toWeatherData(place, apiData);
+    currentPlace = toPlace(place);
+    writeStorage(STORAGE_KEYS.lastPlace, currentPlace); // reopen here next time
     showMessage("");
   } catch (error) {
     console.error(error);
@@ -314,12 +521,13 @@ async function loadWeather(loadingText, fetchData) {
     // If nothing has loaded yet, show sample data instead of an empty page
     if (!weatherData) {
       weatherData = sampleWeather;
-      render();
+      currentPlace = null;
       text += " Showing sample data for now.";
     }
     showMessage(text, "error");
   } finally {
     setLoading(false);
+    render();
   }
 }
 
@@ -329,32 +537,32 @@ function loadCity(city) {
     if (!place) {
       throw userError(`City not found: "${city}". Check the spelling and try again.`);
     }
-    const apiData = await getWeather(place.latitude, place.longitude);
-    return toWeatherData(place, apiData);
+    return place;
   });
+}
+
+// Saved cities and the last city already have coordinates: no geocoding needed
+function loadPlace(place) {
+  return loadWeather(`Loading weather for ${place.name}…`, async () => place);
 }
 
 function loadMyLocation() {
   return loadWeather("Finding your location…", async () => {
     const { latitude, longitude } = await getCurrentPosition();
 
-    // Fetch the weather and the place name at the same time.
-    // The name is a nice extra: if that lookup fails, we still show the weather.
-    const [apiData, place] = await Promise.all([
-      getWeather(latitude, longitude),
-      getPlaceName(latitude, longitude).catch((error) => {
-        console.warn(error);
-        return { name: "Your location" };
-      }),
-    ]);
-
-    return toWeatherData(place, apiData);
+    // The name is a nice extra: if that lookup fails, we still show the weather
+    const named = await getPlaceName(latitude, longitude).catch((error) => {
+      console.warn(error);
+      return { name: "Your location", country: "" };
+    });
+    return { ...named, latitude, longitude };
   });
 }
 
 // ---------- Events ----------
 elements.unitToggle.addEventListener("click", () => {
   unit = unit === "C" ? "F" : "C";
+  writeStorage(STORAGE_KEYS.unit, unit);
   render();
 });
 
@@ -375,6 +583,46 @@ elements.searchForm.addEventListener("submit", (event) => {
 
 elements.locationButton.addEventListener("click", loadMyLocation);
 
+// Save button toggles: ☆ Save adds the city, ★ Saved removes it
+elements.saveButton.addEventListener("click", () => {
+  if (!currentPlace) return;
+  if (isSaved(currentPlace)) {
+    removeCity(currentPlace);
+    showMessage(`Removed ${currentPlace.name} from saved cities.`);
+  } else {
+    saveCity(currentPlace);
+    showMessage(`Saved ${currentPlace.name}.`);
+  }
+  render();
+});
+
+// One listener for all chips (event delegation), since chips are re-created on render
+elements.savedList.addEventListener("click", (event) => {
+  const button = event.target.closest("button");
+  if (!button) return;
+  const city = savedCities[Number(button.dataset.index)];
+  if (!city) return;
+
+  if (button.classList.contains("chip-remove")) {
+    removeCity(city);
+    showMessage(`Removed ${city.name} from saved cities.`);
+    render();
+    elements.cityInput.focus(); // the focused chip is gone, so move focus somewhere sensible
+  } else {
+    loadPlace(city);
+  }
+});
+
 // ---------- Start ----------
+// Open where the user left off: their unit and their last city
+const storedUnit = readStorage(STORAGE_KEYS.unit, "C");
+unit = storedUnit === "F" ? "F" : "C";
+
+const lastPlace = readStorage(STORAGE_KEYS.lastPlace, null);
+
 render();
-loadCity(DEFAULT_CITY);
+if (isValidPlace(lastPlace)) {
+  loadPlace(lastPlace);
+} else {
+  loadCity(DEFAULT_CITY);
+}
